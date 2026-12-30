@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0A0A0A">
+    <meta name="description" content="Book a convenient mobile car wash in Gandhinagar. Choose a date, time and services, then send your booking by WhatsApp.">
+    <title>AUTOCARE Professional Car Wash - Online Slot Booking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Noto Sans Gujarati"', 'Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { red: '#DC2626', darkred: '#991B1B', black: '#0A0A0A', card: '#141414', border: '#2A2A2A' }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body { background-color: #0A0A0A; color: #FFFFFF; font-family: 'Noto Sans Gujarati', 'Inter', sans-serif; color-scheme: dark; }
+        .selected-card { border-color: #DC2626 !important; background-color: rgba(220, 38, 38, 0.16) !important; box-shadow: 0 0 0 1px #DC2626; color: #FFFFFF !important; }
+        .field-error { border-color: #EF4444 !important; box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.6); }
+        input.svc-check:checked + .svc-card { border-color: #DC2626; background-color: rgba(220, 38, 38, 0.16); box-shadow: 0 0 0 1px #DC2626; }
+        input.svc-check:checked + .svc-card .svc-box { background-color: #DC2626; border-color: #DC2626; color: #FFFFFF; }
+        input.svc-check:not(:checked) + .svc-card .svc-box { background-color: #0A0A0A; border-color: #525252; color: transparent; }
+        input.svc-check:checked + .svc-card .svc-label-on { display: inline; }
+        input.svc-check:checked + .svc-card .svc-label-off { display: none; }
+        input.svc-check:not(:checked) + .svc-card .svc-label-on { display: none; }
+        input.svc-check:not(:checked) + .svc-card .svc-label-off { display: inline; }
+        :focus-visible { outline: 2px solid #F87171; outline-offset: 2px; }
+        input::placeholder { color: #737373; }
+        button, a, label { -webkit-tap-highlight-color: transparent; }
+        .leaflet-container { font-family: inherit; z-index: 10; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-brand-card border-b border-brand-border sticky top-0 z-40">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <svg class="w-11 h-11 shrink-0 rounded-lg bg-white p-0.5" viewBox="0 0 100 100" aria-hidden="true">
+                    <polygon points="50,4 96,50 50,96 4,50" fill="#111"/>
+                    <polygon points="50,4 96,50 50,96" fill="#DC2626"/>
+                    <text x="50" y="64" text-anchor="middle" fill="#fff" font-size="42" font-weight="900" font-family="Inter, sans-serif">AP</text>
+                </svg>
+                <div>
+                    <h1 class="text-base sm:text-xl font-extrabold leading-tight"><span class="text-brand-red">AUTO</span>CARE <span class="text-neutral-200">CAR WASH</span></h1>
+                    <p class="text-[11px] text-neutral-400">Gandhinagar &amp; Nearby Locations</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="tel:+919484971571" class="px-3 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 border border-brand-border text-xs font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-phone text-brand-red"></i><span class="hidden sm:inline">Call</span>
+                </a>
+                <a id="headerWaLink" href="https://wa.me/919484971571" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold flex items-center gap-1.5">
+                    <i class="fa-brands fa-whatsapp text-base"></i><span class="hidden sm:inline">WhatsApp</span>
+                </a>
+            </div>
+        </div>
+        <div class="max-w-4xl mx-auto px-4 flex gap-2 border-t border-brand-border pt-2">
+            <button id="tabBookBtn" type="button" aria-pressed="true" class="px-4 py-2 text-sm font-bold rounded-t-xl border-b-2 border-brand-red bg-brand-red/15 text-red-400">સ્લોટ બુક કરો</button>
+            <button id="tabBookingsBtn" type="button" aria-pressed="false" class="px-4 py-2 text-sm font-bold rounded-t-xl border-b-2 border-transparent text-neutral-400">મારા બુકિંગ (<span id="bookingsBadge">0</span>)</button>
+        </div>
+    </header>
+
+    <!-- Poster-inspired Hero -->
+    <section id="heroBanner" class="bg-white text-black border-b-4 border-brand-red">
+        <div class="max-w-4xl mx-auto px-4 py-5 text-center space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-brand-red">Autocare Professional Mobile Car Washing Service</p>
+            <h2 class="text-2xl sm:text-3xl font-black tracking-tight">AUTOCARE <span class="text-brand-red">PROFESSIONAL</span> CAR WASH</h2>
+            <p class="text-sm sm:text-base font-bold italic text-neutral-800">“Your car is made to shine, anytime anywhere”</p>
+            <p class="text-xs sm:text-sm text-neutral-600 max-w-xl mx-auto">Fast, clean and affordable car wash! Get the perfect shine for your vehicle in just minutes.</p>
+            <div class="flex flex-wrap justify-center gap-2 pt-1">
+                <span class="px-3 py-1 rounded-full bg-brand-red text-white text-xs font-bold">Vacuuming</span>
+                <span class="px-3 py-1 rounded-full bg-brand-red text-white text-xs font-bold">Foam Wash</span>
+                <span class="px-3 py-1 rounded-full bg-brand-red text-white text-xs font-bold">Interior Cleaning</span>
+                <span class="px-3 py-1 rounded-full bg-brand-red text-white text-xs font-bold">Wet Cleaning</span>
+            </div>
+        </div>
+    </section>
+
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-5">
+        <!-- BOOK SECTION -->
+        <section id="bookSection" class="space-y-5">
+            <!-- Saved Confirmation Banner -->
+            <div id="confirmBanner" class="hidden rounded-2xl bg-emerald-950/80 border border-emerald-600 p-4 space-y-3" role="status" aria-live="polite">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p id="confirmTitle" class="text-base font-bold text-white"></p>
+                        <p id="confirmMeta" class="text-xs text-emerald-100 mt-1"></p>
+                        <p class="text-xs text-emerald-200/80 mt-1">બુકિંગ કન્ફર્મ કરવા નીચેના બટનથી WhatsApp પર મેસેજ મોકલો.</p>
+                    </div>
+                    <button id="closeConfirmBtn" type="button" class="text-emerald-200 hover:text-white px-2 py-1" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <a id="confirmWaLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-2"><i class="fa-brands fa-whatsapp"></i> WhatsApp પર મોકલો</a>
+                    <button id="confirmCopyBtn" type="button" class="px-4 py-2 rounded-xl bg-neutral-900 border border-emerald-700 text-emerald-100 text-xs font-bold">મેસેજ કોપી કરો</button>
+                    <button id="confirmViewBookingsBtn" type="button" class="px-3 py-2 text-emerald-200 text-xs font-bold underline">મારા બુકિંગ જુઓ</button>
+                </div>
+            </div>
+
+            <form id="bookingForm" novalidate class="space-y-5">
+                <!-- Step 1: Date & Custom Time -->
+                <div class="bg-brand-card border border-brand-border rounded-2xl p-4 sm:p-5 space-y-4">
+                    <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-md bg-brand-red text-white text-xs font-extrabold flex items-center justify-center">1</span>
+                        તારીખ અને સમય (Custom Date &amp; Time)
+                    </h3>
+
+                    <div class="space-y-2">
+                        <p class="text-xs font-semibold text-neutral-400">1 અઠવાડિયાની તારીખ (સીધી પસંદ કરો)</p>
+                        <div id="weekDateGrid" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1.5">
+                            <label for="bookingDate" class="block text-xs font-semibold text-neutral-300">તારીખ (Date) <span class="text-brand-red">*</span></label>
+                            <input id="bookingDate" type="date" required class="w-full min-h-[44px] bg-brand-black border border-neutral-700 focus:border-brand-red rounded-xl px-3.5 py-2 text-sm text-white">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="customTime" class="block text-xs font-semibold text-neutral-300">અનુકૂળ સમય (Custom Time Slot) <span class="text-brand-red">*</span></label>
+                            <input id="customTime" type="text" required maxlength="60" placeholder="દા.ત. સવારે 9:30 અથવા સાંજે 5:15" class="w-full min-h-[44px] bg-brand-black border border-neutral-700 focus:border-brand-red rounded-xl px-3.5 py-2 text-sm text-white">
+                            <div id="quickTimeSlots" class="flex flex-wrap gap-1.5 pt-1">
+                                <button type="button" data-slot="8:00 AM - 10:00 AM" class="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 text-[11px] font-semibold">8-10 AM</button>
+                                <button type="button" data-slot="11:00 AM - 1:00 PM" class="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 text-[11px] font-semibold">11-1 PM</button>
+                                <button type="button" data-slot="2:00 PM - 4:00 PM" class="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 text-[11px] font-semibold">2-4 PM</button>
+                                <button type="button" data-slot="5:00 PM - 7:00 PM" class="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 text-[11px] font-semibold">5-7 PM</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Services -->
+                <div class="bg-brand-card border border-brand-border rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-md bg-brand-red text-white text-xs font-extrabold flex items-center justify-center">2</span>
+                            સર્વિસ પસંદ કરો (Services)
+                        </h3>
+                        <div class="flex items-center gap-3 text-xs">
+                            <span id="servicesCount" class="text-neutral-400">2 / 4 પસંદ કરેલ</span>
+                            <button id="selectAllBtn" type="button" class="font-bold text-red-400 underline">બધી પસંદ કરો</button>
+                            <button id="clearAllServicesBtn" type="button" class="font-bold text-neutral-400 underline">ખાલી કરો</button>
+                        </div>
+                    </div>
+
+                    <div id="servicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="block cursor-pointer select-none">
+                            <input type="checkbox" name="service" value="Foam Wash" checked class="sr-only svc-check">
+                            <div class="svc-card min-h-[62px] p-3.5 rounded-xl border border-neutral-800 bg-brand-black flex items-center justify-between gap-3 transition">
+                                <div>
+                                    <p class="text-sm font-bold text-white">Foam Wash <span class="text-xs font-medium text-neutral-400">(ફોમ વોશ)</span></p>
+                                    <p class="text-xs text-neutral-400 mt-0.5">ઘટ્ટ સ્નો ફોમ વડે સ્ક્રેચ-ફ્રી એક્સટીરિયર વોશ.</p>
+                                </div>
+                                <div class="flex flex-col items-end gap-1 shrink-0">
+                                    <span class="svc-box w-6 h-6 rounded-md border flex items-center justify-center text-xs"><i class="fa-solid fa-check"></i></span>
+                                    <span class="text-[10px] font-bold"><span class="svc-label-on text-red-300">પસંદ કરેલ</span><span class="svc-label-off text-neutral-500">પસંદ કરો</span></span>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="block cursor-pointer select-none">
+                            <input type="checkbox" name="service" value="Vacuuming" checked class="sr-only svc-check">
+                            <div class="svc-card min-h-[62px] p-3.5 rounded-xl border border-neutral-800 bg-brand-black flex items-center justify-between gap-3 transition">
+                                <div>
+                                    <p class="text-sm font-bold text-white">Vacuuming <span class="text-xs font-medium text-neutral-400">(વેક્યુમિંગ)</span></p>
+                                    <p class="text-xs text-neutral-400 mt-0.5">સીટ, ફ્લોર મેટ અને ખૂણેખૂણામાંથી ઊંડી ધૂળ સફાઈ.</p>
+                                </div>
+                                <div class="flex flex-col items-end gap-1 shrink-0">
+                                    <span class="svc-box w-6 h-6 rounded-md border flex items-center justify-center text-xs"><i class="fa-solid fa-check"></i></span>
+                                    <span class="text-[10px] font-bold"><span class="svc-label-on text-red-300">પસંદ કરેલ</span><span class="svc-label-off text-neutral-500">પસંદ કરો</span></span>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="block cursor-pointer select-none">
+                            <input type="checkbox" name="service" value="Interior Cleaning" class="sr-only svc-check">
+                            <div class="svc-card min-h-[62px] p-3.5 rounded-xl border border-neutral-800 bg-brand-black flex items-center justify-between gap-3 transition">
+                                <div>
+                                    <p class="text-sm font-bold text-white">Interior Cleaning <span class="text-xs font-medium text-neutral-400">(ઈન્ટિરિયર)</span></p>
+                                    <p class="text-xs text-neutral-400 mt-0.5">ડેશબોર્ડ, ડોર પેડ અને કોન્સોલની ચમકદાર સફાઈ.</p>
+                                </div>
+                                <div class="flex flex-col items-end gap-1 shrink-0">
+                                    <span class="svc-box w-6 h-6 rounded-md border flex items-center justify-center text-xs"><i class="fa-solid fa-check"></i></span>
+                                    <span class="text-[10px] font-bold"><span class="svc-label-on text-red-300">પસંદ કરેલ</span><span class="svc-label-off text-neutral-500">પસંદ કરો</span></span>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="block cursor-pointer select-none">
+                            <input type="checkbox" name="service" value="Wet Cleaning" class="sr-only svc-check">
+                            <div class="svc-card min-h-[62px] p-3.5 rounded-xl border border-neutral-800 bg-brand-black flex items-center justify-between gap-3 transition">
+                                <div>
+                                    <p class="text-sm font-bold text-white">Wet Cleaning <span class="text-xs font-medium text-neutral-400">(વેટ ક્લીનિંગ)</span></p>
+                                    <p class="text-xs text-neutral-400 mt-0.5">માઈક્રોફાઈબર વડે પેનલ અને વ્હીલ્સની ભીની સફાઈ.</p>
+                                </div>
+                                <div class="flex flex-col items-end gap-1 shrink-0">
+                                    <span class="svc-box w-6 h-6 rounded-md border flex items-center justify-center text-xs"><i class="fa-solid fa-check"></i></span>
+                                    <span class="text-[10px] font-bold"><span class="svc-label-on text-red-300">પસંદ કરેલ</span><span class="svc-label-off text-neutral-500">પસંદ કરો</span></span>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                    <p id="servicesWarning" class="hidden text-xs text-amber-300">કૃપા કરીને ઓછામાં ઓછી એક સર્વિસ પસંદ કરો.</p>
+                </div>
+
+                <!-- Step 3: Customer Details & Live GPS -->
+                <div class="bg-brand-card border border-brand-border rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-md bg-brand-red text-white text-xs font-extrabold flex items-center justify-center">3</span>
+                            ગ્રાહકની વિગતો અને GPS લોકેશન
+                        </h3>
+                        <button id="clearSavedProfileBtn" type="button" class="hidden text-[11px] text-neutral-400 hover:text-white underline">ફોર્મ ખાલી કરો</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label for="custName" class="block text-xs font-semibold text-neutral-300">પૂરું નામ (Full Name) <span class="text-brand-red">*</span></label>
+                            <input id="custName" type="text" required maxlength="80" autocomplete="name" placeholder="દા.ત. રાજેશ પટેલ" class="w-full min-h-[44px] bg-brand-black border border-neutral-700 focus:border-brand-red rounded-xl px-3.5 py-2 text-sm text-white">
+                        </div>
+                        <div class="space-y-1">
+                            <label for="custPhone" class="block text-xs font-semibold text-neutral-300">મોબાઈલ નંબર (10 digits) <span class="text-brand-red">*</span></label>
+                            <input id="custPhone" type="tel" required inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="9876543210" class="w-full min-h-[44px] bg-brand-black border border-neutral-700 focus:border-brand-red rounded-xl px-3.5 py-2 text-sm text-white">
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label for="carDetails" class="block text-xs font-semibold text-neutral-300">ગાડીનું મોડેલ અને નંબર <span class="text-brand-red">*</span></label>
+                        <input id="carDetails" type="text" required maxlength="100" placeholder="દા.ત. Swift White GJ-18-AB-1234" class="w-full min-h-[44px] bg-brand-black border border-neutral-700 focus:border-brand-red rounded-xl px-3.5 py-2 text-sm text-white">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="custAddress" class="block text-xs font-semibold text-neutral-300">સરનામું / સેક્ટર (Gandhinagar) <span class="text-brand-red">*</span></label>
+                        <input id="custAddress" type="text" required maxlength="160" autocomplete="street-address" placeholder="દા.ત. 124/2, સેક્ટર 21 અથવા વાવોલ / પેથાપુર" class="w-full min-h-[44px] bg-brand-black border border-neutral-700 focus:border-brand-red rounded-xl px-3.5 py-2 text-sm text-white">
+                        <div id="areaChips" class="flex flex-wrap gap-1.5 pt-0.5">
+                            <span class="text-[10px] text-neutral-500 self-center mr-1">ઝડપી પસંદગી:</span>
+                            <button type="button" data-area="Sector " class="px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 hover:border-neutral-600 text-[11px] text-neutral-300">Sector...</button>
+                            <button type="button" data-area="Vavol, Gandhinagar" class="px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 hover:border-neutral-600 text-[11px] text-neutral-300">Vavol</button>
+                            <button type="button" data-area="Kolavda, Gandhinagar" class="px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 hover:border-neutral-600 text-[11px] text-neutral-300">Kolavda</button>
+                            <button type="button" data-area="Randheja, Gandhinagar" class="px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 hover:border-neutral-600 text-[11px] text-neutral-300">Randheja</button>
+                            <button type="button" data-area="Pethapur, Gandhinagar" class="px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 hover:border-neutral-600 text-[11px] text-neutral-300">Pethapur</button>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 text-[11px]">
+                            <span id="addressBadge" class="hidden font-semibold"></span>
+                            <button id="undoAddressBtn" type="button" class="hidden text-neutral-400 underline">જૂનું સરનામું પાછું લાવો</button>
+                        </div>
+                    </div>
+
+                    <!-- Live GPS + Interactive Map Pin Box -->
+                    <div class="bg-brand-black border border-neutral-800 rounded-xl p-3.5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-sm font-bold flex items-center gap-2 text-white">
+                                <i class="fa-solid fa-location-crosshairs text-brand-red"></i>
+                                લાઈવ GPS અને નકશા પિન (Location)
+                            </p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button id="getLocationBtn" type="button" class="px-3 py-1.5 rounded-lg bg-brand-red hover:bg-brand-darkred text-xs font-bold text-white inline-flex items-center gap-1.5">
+                                    <i class="fa-solid fa-location-dot"></i> ઓટો GPS મેળવો
+                                </button>
+                                <button id="toggleMapBtn" type="button" class="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-xs font-bold text-white inline-flex items-center gap-1.5">
+                                    <i class="fa-solid fa-map-location-dot text-red-400"></i> નકશા પર પિન મૂકો
+                                </button>
+                                <button id="clearLocationBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-neutral-900 border border-neutral-700 text-xs font-semibold text-neutral-300 hover:text-white">
+                                    હટાવો
+                                </button>
+                            </div>
+                        </div>
+
+                        <p id="gpsStatus" class="text-xs text-neutral-400">ઓટો GPS દબાવો અથવા નકશા પર તમારા ઘર/સોસાયટી પર પિન મૂકો.</p>
+
+                        <div id="mapPickerBox" class="hidden space-y-2 pt-1">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                <span class="text-[11px] text-neutral-300 font-semibold">નકશા પર ટચ કરો અથવા લાલ પિન ખસેડો:</span>
+                                <div id="mapQuickJump" class="flex flex-wrap gap-1">
+                                    <button type="button" data-lat="23.21564" data-lng="72.63694" class="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[10px] text-neutral-200">Gandhinagar</button>
+                                    <button type="button" data-lat="23.22523" data-lng="72.62093" class="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[10px] text-neutral-200">Vavol</button>
+                                    <button type="button" data-lat="23.27119" data-lng="72.61213" class="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[10px] text-neutral-200">Kolavda</button>
+                                    <button type="button" data-lat="23.29171" data-lng="72.63807" class="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[10px] text-neutral-200">Randheja</button>
+                                    <button type="button" data-lat="23.26100" data-lng="72.67129" class="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[10px] text-neutral-200">Pethapur</button>
+                                </div>
+                            </div>
+                            <div id="leafletMap" class="w-full h-60 rounded-xl border border-neutral-700 overflow-hidden bg-neutral-900"></div>
+                        </div>
+
+                        <div id="gpsPreview" class="hidden pt-2 flex flex-wrap items-center justify-between gap-2 text-xs border-t border-neutral-800">
+                            <span id="gpsCoordsText" class="text-emerald-300 font-mono"></span>
+                            <a id="gpsMapLink" href="#" target="_blank" rel="noopener noreferrer" class="text-red-400 hover:text-red-300 font-bold underline inline-flex items-center gap-1">
+                                Google Maps માં જુઓ <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
+                        </div>
+
+                        <div class="pt-2 border-t border-neutral-800/80 space-y-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <label for="manualMapInput" class="text-neutral-400">અથવા Google Maps શેર લિંક અહીં પેસ્ટ કરો:</label>
+                                <a href="https://maps.google.com" target="_blank" rel="noopener noreferrer" class="text-red-400 underline font-semibold">Google Maps ખોલો</a>
+                            </div>
+                            <input id="manualMapInput" type="url" maxlength="300" placeholder="https://maps.app.goo.gl/... (વૈકલ્પિક)" class="w-full min-h-[38px] bg-brand-card border border-neutral-800 focus:border-brand-red rounded-lg px-3 py-1.5 text-xs text-white">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Validation Error Box -->
+                <div id="formErrorBox" class="hidden rounded-xl bg-red-950/70 border border-red-600 px-4 py-3 text-xs text-red-200 font-semibold space-y-0.5" role="alert"></div>
+
+                <!-- Step 4: Summary & Submit -->
+                <div class="bg-brand-card border border-brand-border rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm sm:text-base font-bold text-neutral-200">બુકિંગ સમરી (Booking Summary)</h3>
+                        <span class="text-[11px] text-neutral-400">ચુકવણી: Cash / UPI વોશ પછી • Custom post-wash pricing</span>
+                    </div>
+                    <div id="summaryPreview" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs bg-brand-black border border-neutral-800 rounded-xl p-3">
+                        <div><span class="text-neutral-400 block">તારીખ અને સમય</span><strong id="sumDateTime" class="text-white">-</strong></div>
+                        <div><span class="text-neutral-400 block">પસંદ કરેલ સર્વિસ</span><strong id="sumServices" class="text-white">-</strong></div>
+                        <div><span class="text-neutral-400 block">સ્થળ</span><strong id="sumPlace" class="text-white">Gandhinagar</strong></div>
+                    </div>
+
+                    <button id="submitBtn" type="submit" class="w-full min-h-[50px] rounded-xl bg-brand-red hover:bg-brand-darkred active:scale-[0.99] transition text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-red-900/30">
+                        <i class="fa-brands fa-whatsapp text-xl"></i>
+                        સ્લોટ બુક કરો અને WhatsApp પર મોકલો
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- MY BOOKINGS SECTION -->
+        <section id="bookingsSection" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-brand-card border border-brand-border rounded-2xl p-4">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-white">મારા બુકિંગ (My Bookings)</h3>
+                    <p class="text-xs text-neutral-400">તમારા આ બ્રાઉઝરમાં સેવ થયેલા બુકિંગની વિગતો.</p>
+                </div>
+                <button id="clearAllBookingsBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-neutral-900 border border-neutral-700 hover:border-red-500 text-xs font-bold text-red-300">બધા ડિલીટ કરો</button>
+            </div>
+
+            <div id="bookingsEmpty" class="bg-brand-card border border-brand-border rounded-2xl p-8 text-center space-y-3">
+                <i class="fa-solid fa-car-side text-3xl text-neutral-600"></i>
+                <p class="text-sm font-bold text-neutral-300">હજી સુધી કોઈ બુકિંગ સેવ નથી.</p>
+                <p class="text-xs text-neutral-500">નવો કાર વોશ સ્લોટ બુક કરવા માટે નીચેના બટન પર ક્લિક કરો.</p>
+                <button id="goToBookBtn" type="button" class="px-4 py-2 rounded-xl bg-brand-red hover:bg-brand-darkred text-xs font-bold text-white">સ્લોટ બુક કરો</button>
+            </div>
+
+            <div id="bookingsList" class="space-y-3"></div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-brand-card border-t border-brand-border py-5 px-4 text-center text-xs text-neutral-400 space-y-1">
+        <p class="font-bold text-neutral-200">AUTOCARE Professional Mobile Car Wash</p>
+        <p>Service Area: Gandhinagar &amp; Nearby Locations • <a href="tel:+919484971571" class="text-red-400 hover:underline">+91 94849 71571</a></p>
+    </footer>
+
+    <script>
+        (function () {
+            const WA_NUMBER = '919484971571';
+            const STORAGE_KEY = 'autocare_bookings_v1';
+            const PROFILE_KEY = 'autocare_profile_v1';
+
+            const tabBookBtn = document.getElementById('tabBookBtn');
+            const tabBookingsBtn = document.getElementById('tabBookingsBtn');
+            const bookingsBadge = document.getElementById('bookingsBadge');
+            const heroBanner = document.getElementById('heroBanner');
+            const bookSection = document.getElementById('bookSection');
+            const bookingsSection = document.getElementById('bookingsSection');
+
+            const confirmBanner = document.getElementById('confirmBanner');
+            const confirmTitle = document.getElementById('confirmTitle');
+            const confirmMeta = document.getElementById('confirmMeta');
+            const confirmWaLink = document.getElementById('confirmWaLink');
+            const confirmCopyBtn = document.getElementById('confirmCopyBtn');
+            const confirmViewBookingsBtn = document.getElementById('confirmViewBookingsBtn');
+            const closeConfirmBtn = document.getElementById('closeConfirmBtn');
+
+            const bookingForm = document.getElementById('bookingForm');
+            const weekDateGrid = document.getElementById('weekDateGrid');
+            const bookingDate = document.getElementById('bookingDate');
+            const customTime = document.getElementById('customTime');
+            const quickTimeSlots = document.getElementById('quickTimeSlots');
+
+            const serviceCheckboxes = Array.from(document.querySelectorAll('input.svc-check'));
+            const servicesCount = document.getElementById('servicesCount');
+            const selectAllBtn = document.getElementById('selectAllBtn');
+            const clearAllServicesBtn = document.getElementById('clearAllServicesBtn');
+            const servicesWarning = document.getElementById('servicesWarning');
+
+            const custName = document.getElementById('custName');
+            const custPhone = document.getElementById('custPhone');
+            const carDetails = document.getElementById('carDetails');
+            const custAddress = document.getElementById('custAddress');
+            const addressBadge = document.getElementById('addressBadge');
+            const undoAddressBtn = document.getElementById('undoAddressBtn');
+            const clearSavedProfileBtn = document.getElementById('clearSavedProfileBtn');
+            const areaChips = document.getElementById('areaChips');
+
+            const getLocationBtn = document.getElementById('getLocationBtn');
+            const toggleMapBtn = document.getElementById('toggleMapBtn');
+            const clearLocationBtn = document.getElementById('clearLocationBtn');
+            const gpsStatus = document.getElementById('gpsStatus');
+            const gpsPreview = document.getElementById('gpsPreview');
+            const gpsCoordsText = document.getElementById('gpsCoordsText');
+            const gpsMapLink = document.getElementById('gpsMapLink');
+            const manualMapInput = document.getElementById('manualMapInput');
+            const mapPickerBox = document.getElementById('mapPickerBox');
+            const mapQuickJump = document.getElementById('mapQuickJump');
+
+            const formErrorBox = document.getElementById('formErrorBox');
+            const sumDateTime = document.getElementById('sumDateTime');
+            const sumServices = document.getElementById('sumServices');
+            const sumPlace = document.getElementById('sumPlace');
+
+            const bookingsList = document.getElementById('bookingsList');
+            const bookingsEmpty = document.getElementById('bookingsEmpty');
+            const clearAllBookingsBtn = document.getElementById('clearAllBookingsBtn');
+            const goToBookBtn = document.getElementById('goToBookBtn');
+
+            let gpsData = null;
+            let previousAddress = '';
+            let lastWaMessage = '';
+            let watchId = null;
+            let watchTimer = null;
+            let leafletMap = null;
+            let leafletMarker = null;
+
+            function toLocalDateStr(date) {
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const d = String(date.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+
+            function formatDisplayDate(isoDate) {
+                if (!isoDate) return '-';
+                const parts = isoDate.split('-');
+                return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : isoDate;
+            }
+
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function getBookings() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch {
+                    return [];
+                }
+            }
+
+            function saveBookings(list) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+                } catch (e) {
+                    console.warn('Storage save failed', e);
+                }
+                updateBookingsUI();
+            }
+
+            function loadProfile() {
+                try {
+                    const raw = localStorage.getItem(PROFILE_KEY);
+                    if (!raw) return;
+                    const p = JSON.parse(raw);
+                    if (p.name) custName.value = p.name;
+                    if (p.phone) custPhone.value = p.phone;
+                    if (p.car) carDetails.value = p.car;
+                    if (p.address) custAddress.value = p.address;
+                    if (p.name || p.phone || p.car || p.address) {
+                        clearSavedProfileBtn.classList.remove('hidden');
+                    }
+                } catch { /* ignore */ }
+            }
+
+            function saveProfile() {
+                try {
+                    const profile = {
+                        name: custName.value.trim(),
+                        phone: custPhone.value.trim(),
+                        car: carDetails.value.trim(),
+                        address: custAddress.value.trim()
+                    };
+                    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+                    clearSavedProfileBtn.classList.remove('hidden');
+                } catch { /* ignore */ }
+            }
+
+            clearSavedProfileBtn.addEventListener('click', () => {
+                custName.value = '';
+                custPhone.value = '';
+                carDetails.value = '';
+                custAddress.value = '';
+                addressBadge.classList.add('hidden');
+                undoAddressBtn.classList.add('hidden');
+                clearSavedProfileBtn.classList.add('hidden');
+                try { localStorage.removeItem(PROFILE_KEY); } catch { /* ignore */ }
+                updateSummary();
+            });
+
+            function switchTab(tab) {
+                const isBook = tab === 'book';
+                bookSection.classList.toggle('hidden', !isBook);
+                heroBanner.classList.toggle('hidden', !isBook);
+                bookingsSection.classList.toggle('hidden', isBook);
+
+                tabBookBtn.setAttribute('aria-pressed', String(isBook));
+                tabBookingsBtn.setAttribute('aria-pressed', String(!isBook));
+
+                tabBookBtn.className = isBook
+                    ? 'px-4 py-2 text-sm font-bold rounded-t-xl border-b-2 border-brand-red bg-brand-red/15 text-red-400'
+                    : 'px-4 py-2 text-sm font-bold rounded-t-xl border-b-2 border-transparent text-neutral-400';
+
+                tabBookingsBtn.className = !isBook
+                    ? 'px-4 py-2 text-sm font-bold rounded-t-xl border-b-2 border-brand-red bg-brand-red/15 text-red-400'
+                    : 'px-4 py-2 text-sm font-bold rounded-t-xl border-b-2 border-transparent text-neutral-400';
+            }
+
+            tabBookBtn.addEventListener('click', () => switchTab('book'));
+            tabBookingsBtn.addEventListener('click', () => switchTab('bookings'));
+            goToBookBtn.addEventListener('click', () => switchTab('book'));
+            confirmViewBookingsBtn.addEventListener('click', () => switchTab('bookings'));
+
+            const dayNamesGu = ['રવિ', 'સોમ', 'મંગળ', 'બુધ', 'ગુરુ', 'શુક્ર', 'શનિ'];
+            const today = new Date();
+            const todayStr = toLocalDateStr(today);
+            bookingDate.min = todayStr;
+            bookingDate.value = todayStr;
+
+            function renderWeekGrid() {
+                weekDateGrid.innerHTML = '';
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+                    const iso = toLocalDateStr(d);
+                    const dayLabel = i === 0 ? 'આજે' : (i === 1 ? 'કાલે' : dayNamesGu[d.getDay()]);
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.date = iso;
+                    btn.className = 'p-2 rounded-xl border border-neutral-800 bg-brand-black text-center transition hover:border-neutral-600';
+                    btn.innerHTML = `<span class="block text-[10px] text-neutral-400">${dayLabel}</span><span class="block text-sm font-extrabold text-white">${d.getDate()}/${d.getMonth() + 1}</span>`;
+                    btn.addEventListener('click', () => {
+                        bookingDate.value = iso;
+                        bookingDate.classList.remove('field-error');
+                        syncDateHighlights();
+                        updateSummary();
+                    });
+                    weekDateGrid.appendChild(btn);
+                }
+                syncDateHighlights();
+            }
+
+            function syncDateHighlights() {
+                const selected = bookingDate.value;
+                Array.from(weekDateGrid.children).forEach(btn => {
+                    btn.classList.toggle('selected-card', btn.dataset.date === selected);
+                });
+            }
+
+            bookingDate.addEventListener('change', () => {
+                bookingDate.classList.remove('field-error');
+                syncDateHighlights();
+                updateSummary();
+            });
+
+            const slotButtons = Array.from(quickTimeSlots.querySelectorAll('button[data-slot]'));
+            function syncTimeHighlights() {
+                const val = customTime.value.trim();
+                slotButtons.forEach(btn => {
+                    btn.classList.toggle('selected-card', btn.dataset.slot === val);
+                });
+            }
+
+            slotButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    customTime.value = btn.dataset.slot;
+                    customTime.classList.remove('field-error');
+                    syncTimeHighlights();
+                    updateSummary();
+                });
+            });
+
+            customTime.addEventListener('input', () => {
+                customTime.classList.remove('field-error');
+                syncTimeHighlights();
+                updateSummary();
+            });
+
+            function getSelectedServices() {
+                return serviceCheckboxes.filter(cb => cb.checked).map(cb => cb.value);
+            }
+
+            function updateServicesUI() {
+                const selected = getSelectedServices();
+                servicesCount.textContent = `${selected.length} / ${serviceCheckboxes.length} પસંદ કરેલ`;
+                if (selected.length > 0) servicesWarning.classList.add('hidden');
+                updateSummary();
+            }
+
+            serviceCheckboxes.forEach(cb => cb.addEventListener('change', updateServicesUI));
+            selectAllBtn.addEventListener('click', () => {
+                serviceCheckboxes.forEach(cb => { cb.checked = true; });
+                updateServicesUI();
+            });
+            clearAllServicesBtn.addEventListener('click', () => {
+                serviceCheckboxes.forEach(cb => { cb.checked = false; });
+                servicesWarning.classList.remove('hidden');
+                updateServicesUI();
+            });
+
+            areaChips.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-area]');
+                if (!btn) return;
+                const area = btn.getAttribute('data-area');
+                if (area === 'Sector ') {
+                    custAddress.value = custAddress.value.trim() ? custAddress.value : 'Sector ';
+                    custAddress.focus();
+                } else {
+                    const current = custAddress.value.trim();
+                    if (!current || current.endsWith('Gandhinagar')) {
+                        custAddress.value = area;
+                    } else if (!current.toLowerCase().includes(area.split(',')[0].toLowerCase())) {
+                        custAddress.value = `${current}, ${area}`;
+                    }
+                }
+                custAddress.classList.remove('field-error');
+                updateSummary();
+            });
+
+            function updateSummary() {
+                const d = formatDisplayDate(bookingDate.value);
+                const t = customTime.value.trim() || 'સમય બાકી';
+                sumDateTime.textContent = `${d} • ${t}`;
+                const svcs = getSelectedServices();
+                sumServices.textContent = svcs.length ? svcs.join(', ') : 'કોઈ પસંદ નથી';
+                sumPlace.textContent = custAddress.value.trim() || (gpsData || manualMapInput.value.trim() ? 'લોકેશન લિંક જોડાયેલ' : 'Gandhinagar');
+            }
+
+            [custName, custPhone, carDetails, custAddress].forEach(el => {
+                el.addEventListener('input', () => {
+                    el.classList.remove('field-error');
+                    if (el === custPhone) {
+                        el.value = el.value.replace(/\D/g, '').slice(0, 10);
+                    }
+                    updateSummary();
+                });
+            });
+
+            manualMapInput.addEventListener('input', () => {
+                const val = manualMapInput.value.trim();
+                const m = val.match(/(-?\d{1,2}\.\d+)[,\s]+(-?\d{1,3}\.\d+)/);
+                if (m) {
+                    const lat = Number(m[1]).toFixed(6);
+                    const lng = Number(m[2]).toFixed(6);
+                    gpsData = { lat, lng, mapsUrl: val };
+                    gpsCoordsText.textContent = `${lat}, ${lng}`;
+                    gpsMapLink.href = val;
+                    gpsPreview.classList.remove('hidden');
+                    clearLocationBtn.classList.remove('hidden');
+                } else if (/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|www\.google\.com\/maps)/i.test(val)) {
+                    gpsCoordsText.textContent = 'Google Maps લિંક જોડાઈ';
+                    gpsMapLink.href = val;
+                    gpsPreview.classList.remove('hidden');
+                    clearLocationBtn.classList.remove('hidden');
+                }
+                updateSummary();
+            });
+
+            undoAddressBtn.addEventListener('click', () => {
+                custAddress.value = previousAddress;
+                addressBadge.classList.add('hidden');
+                undoAddressBtn.classList.add('hidden');
+                updateSummary();
+            });
+
+            async function fetchWithTimeout(url, ms) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), ms);
+                try {
+                    const res = await fetch(url, { signal: controller.signal });
+                    clearTimeout(timer);
+                    return res;
+                } catch (e) {
+                    clearTimeout(timer);
+                    throw e;
+                }
+            }
+
+            async function getReadableAddress(lat, lng) {
+                try {
+                    const res = await fetchWithTimeout(
+                        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
+                        3500
+                    );
+                    if (res.ok) {
+                        const data = await res.json();
+                        const a = data && data.address ? data.address : null;
+                        if (a) {
+                            const parts = [
+                                a.house_number,
+                                a.road,
+                                a.neighbourhood || a.suburb || a.residential,
+                                a.city || a.town || a.village || a.state_district
+                            ].filter(Boolean);
+                            if (parts.length > 0) return [...new Set(parts)].join(', ').slice(0, 150);
+                        }
+                        if (data && data.display_name) return data.display_name.slice(0, 150);
+                    }
+                } catch { /* fallback */ }
+
+                try {
+                    const res2 = await fetchWithTimeout(
+                        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=en`,
+                        3500
+                    );
+                    if (res2.ok) {
+                        const d2 = await res2.json();
+                        const parts2 = [d2.locality, d2.city || d2.principalSubdivision].filter(Boolean);
+                        if (parts2.length > 0) return [...new Set(parts2)].join(', ').slice(0, 150);
+                    }
+                } catch { /* ignore */ }
+
+                return null;
+            }
+
+            async function applyCoordinates(latNum, lngNum, accuracyMeters, sourceLabel, fillAddress) {
+                const lat = Number(latNum).toFixed(6);
+                const lng = Number(lngNum).toFixed(6);
+                const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+                gpsData = { lat, lng, mapsUrl };
+
+                const accText = accuracyMeters ? ` (±${Math.round(accuracyMeters)}m)` : '';
+                gpsCoordsText.textContent = `${lat}, ${lng}${accText}`;
+                gpsMapLink.href = mapsUrl;
+                manualMapInput.value = mapsUrl;
+                gpsPreview.classList.remove('hidden');
+                clearLocationBtn.classList.remove('hidden');
+                gpsStatus.textContent = sourceLabel;
+                gpsStatus.className = 'text-xs text-emerald-300';
+
+                if (leafletMap && leafletMarker) {
+                    leafletMarker.setLatLng([Number(lat), Number(lng)]);
+                    leafletMap.setView([Number(lat), Number(lng)], 16);
+                }
+
+                updateSummary();
+
+                if (fillAddress) {
+                    const addrName = await getReadableAddress(lat, lng);
+                    if (addrName) {
+                        previousAddress = custAddress.value;
+                        custAddress.value = addrName;
+                        custAddress.classList.remove('field-error');
+                        addressBadge.textContent = 'લોકેશન પરથી સરનામું ઓટો-ફિલ થયું છે';
+                        addressBadge.className = 'font-semibold text-emerald-300';
+                        addressBadge.classList.remove('hidden');
+                        if (previousAddress.trim()) undoAddressBtn.classList.remove('hidden');
+                        updateSummary();
+                    }
+                }
+            }
+
+            function openMapPicker(centerLat, centerLng) {
+                if (typeof L === 'undefined') {
+                    gpsStatus.textContent = 'નકશો લોડ થઈ શક્યો નથી — નીચે Google Maps લિંક પેસ્ટ કરો.';
+                    gpsStatus.className = 'text-xs text-amber-300';
+                    return;
+                }
+                mapPickerBox.classList.remove('hidden');
+
+                const startLat = centerLat || (gpsData ? Number(gpsData.lat) : 23.21564);
+                const startLng = centerLng || (gpsData ? Number(gpsData.lng) : 72.63694);
+
+                if (!leafletMap) {
+                    leafletMap = L.map('leafletMap').setView([startLat, startLng], 14);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '&copy; OpenStreetMap'
+                    }).addTo(leafletMap);
+
+                    leafletMarker = L.marker([startLat, startLng], { draggable: true }).addTo(leafletMap);
+
+                    leafletMap.on('click', (ev) => {
+                        stopGpsWatch();
+                        leafletMarker.setLatLng(ev.latlng);
+                        applyCoordinates(ev.latlng.lat, ev.latlng.lng, null, 'નકશા પરથી પિન કરેલું લોકેશન જોડાઈ ગયું છે.', true);
+                    });
+
+                    leafletMarker.on('dragend', () => {
+                        stopGpsWatch();
+                        const pos = leafletMarker.getLatLng();
+                        applyCoordinates(pos.lat, pos.lng, null, 'નકશા પરથી પિન કરેલું લોકેશન જોડાઈ ગયું છે.', true);
+                    });
+                } else {
+                    leafletMarker.setLatLng([startLat, startLng]);
+                    leafletMap.setView([startLat, startLng], 15);
+                }
+
+                setTimeout(() => {
+                    if (leafletMap) leafletMap.invalidateSize();
+                }, 120);
+            }
+
+            toggleMapBtn.addEventListener('click', () => {
+                const isHidden = mapPickerBox.classList.contains('hidden');
+                if (isHidden) {
+                    openMapPicker();
+                    toggleMapBtn.innerHTML = '<i class="fa-solid fa-chevron-up text-red-400"></i> નકશો બંધ કરો';
+                } else {
+                    mapPickerBox.classList.add('hidden');
+                    toggleMapBtn.innerHTML = '<i class="fa-solid fa-map-location-dot text-red-400"></i> નકશા પર પિન મૂકો';
+                }
+            });
+
+            mapQuickJump.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-lat]');
+                if (!btn || !leafletMap || !leafletMarker) return;
+                const lat = Number(btn.getAttribute('data-lat'));
+                const lng = Number(btn.getAttribute('data-lng'));
+                leafletMap.setView([lat, lng], 15);
+                leafletMarker.setLatLng([lat, lng]);
+                applyCoordinates(lat, lng, null, `${btn.textContent} વિસ્તાર નકશા પર પસંદ થયો — ચોક્કસ ઘર પર ટચ કરો.`, false);
+            });
+
+            function stopGpsWatch() {
+                if (watchId !== null && navigator.geolocation) {
+                    navigator.geolocation.clearWatch(watchId);
+                    watchId = null;
+                }
+                if (watchTimer) {
+                    clearTimeout(watchTimer);
+                    watchTimer = null;
+                }
+            }
+
+            function getPositionPromise(options) {
+                return new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(resolve, reject, options);
+                });
+            }
+
+            getLocationBtn.addEventListener('click', async () => {
+                stopGpsWatch();
+
+                if (!navigator.geolocation) {
+                    gpsStatus.textContent = 'આ બ્રાઉઝરમાં ઓટો GPS નથી — નકશા પર તમારું સ્થળ પિન કરો.';
+                    gpsStatus.className = 'text-xs text-amber-300';
+                    openMapPicker();
+                    return;
+                }
+
+                getLocationBtn.disabled = true;
+                getLocationBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> શોધી રહ્યા છીએ...';
+                gpsStatus.textContent = 'લોકેશન મેળવી રહ્યા છીએ (Allow આપો)...';
+                gpsStatus.className = 'text-xs text-neutral-300';
+
+                try {
+                    let pos;
+                    try {
+                        pos = await getPositionPromise({ enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 });
+                    } catch (err1) {
+                        if (err1 && err1.code === 1) throw err1;
+                        gpsStatus.textContent = 'GPS સેટેલાઇટથી ફરી પ્રયત્ન કરી રહ્યા છીએ...';
+                        pos = await getPositionPromise({ enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+                    }
+
+                    let bestAccuracy = pos.coords.accuracy || 9999;
+                    await applyCoordinates(
+                        pos.coords.latitude,
+                        pos.coords.longitude,
+                        pos.coords.accuracy,
+                        'લાઈવ GPS લોકેશન જોડાઈ ગયું છે!',
+                        true
+                    );
+
+                    if (bestAccuracy > 25) {
+                        watchId = navigator.geolocation.watchPosition(
+                            (betterPos) => {
+                                const acc = betterPos.coords.accuracy || 9999;
+                                if (acc < bestAccuracy) {
+                                    bestAccuracy = acc;
+                                    applyCoordinates(
+                                        betterPos.coords.latitude,
+                                        betterPos.coords.longitude,
+                                        acc,
+                                        'ચોક્કસ GPS લોકેશન અપડેટ થયું છે!',
+                                        false
+                                    );
+                                    if (acc <= 20) stopGpsWatch();
+                                }
+                            },
+                            () => {},
+                            { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+                        );
+                        watchTimer = setTimeout(stopGpsWatch, 8000);
+                    }
+                } catch (err) {
+                    const isFileProtocol = location.protocol === 'file:' || location.protocol === 'content:';
+                    let msg = 'ઓટો GPS મળી શક્યું નહીં — નીચે નકશા પર સીધી પિન મૂકી દો.';
+                    if (isFileProtocol) {
+                        msg = 'ફોન/પીસીમાં સીધી ફાઈલ (file://) હોવાથી બ્રાઉઝર ઓટો GPS રોકે છે. નીચે નકશા પર સીધી પિન મૂકો!';
+                    } else if (err && err.code === 1) {
+                        msg = 'લોકેશન Permission બંધ/બ્લોક છે. નીચે નકશા પર પિન મૂકો અથવા Google Maps લિંક પેસ્ટ કરો.';
+                    } else if (err && err.code === 2) {
+                        msg = 'ફોનનું Location (GPS) બંધ છે. GPS ચાલુ કરો અથવા નકશા પર પિન મૂકો.';
+                    }
+                    gpsStatus.textContent = msg;
+                    gpsStatus.className = 'text-xs text-amber-300';
+                    openMapPicker();
+                    toggleMapBtn.innerHTML = '<i class="fa-solid fa-chevron-up text-red-400"></i> નકશો બંધ કરો';
+                } finally {
+                    getLocationBtn.disabled = false;
+                    getLocationBtn.innerHTML = gpsData
+                        ? '<i class="fa-solid fa-location-dot"></i> ફરી GPS મેળવો'
+                        : '<i class="fa-solid fa-location-dot"></i> ઓટો GPS મેળવો';
+                }
+            });
+
+            clearLocationBtn.addEventListener('click', () => {
+                stopGpsWatch();
+                gpsData = null;
+                manualMapInput.value = '';
+                gpsPreview.classList.add('hidden');
+                clearLocationBtn.classList.add('hidden');
+                gpsStatus.textContent = 'ઓટો GPS દબાવો અથવા નકશા પર તમારા ઘર/સોસાયટી પર પિન મૂકો.';
+                gpsStatus.className = 'text-xs text-neutral-400';
+                getLocationBtn.innerHTML = '<i class="fa-solid fa-location-dot"></i> ઓટો GPS મેળવો';
+                updateSummary();
+            });
+
+            function buildWhatsAppMessage(booking) {
+                const lines = [
+                    '*AUTOCARE CAR WASH - NEW BOOKING*',
+                    `Booking ID: ${booking.id}`,
+                    '-------------------------',
+                    `*નામ:* ${booking.name}`,
+                    `*મોબાઈલ:* +91 ${booking.phone}`,
+                    `*ગાડી:* ${booking.car}`,
+                    `*તારીખ:* ${formatDisplayDate(booking.date)}`,
+                    `*સમય:* ${booking.time}`,
+                    `*સર્વિસ:* ${booking.services.join(', ')}`,
+                    `*સરનામું:* ${booking.address}`
+                ];
+                const mapLink = (booking.gps && booking.gps.mapsUrl) || booking.manualMapUrl;
+                if (mapLink) {
+                    lines.push(`*GPS લોકેશન:* ${mapLink}`);
+                }
+                lines.push('-------------------------');
+                lines.push('કૃપા કરીને આ સ્લોટ કન્ફર્મ કરશો.');
+                return lines.join('\n');
+            }
+
+            bookingForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                formErrorBox.classList.add('hidden');
+
+                const dateVal = bookingDate.value.trim();
+                const timeVal = customTime.value.trim();
+                const servicesVal = getSelectedServices();
+                const nameVal = custName.value.trim();
+                const phoneVal = custPhone.value.trim();
+                const carVal = carDetails.value.trim();
+                const addrVal = custAddress.value.trim();
+                const manualMapVal = manualMapInput.value.trim();
+
+                const errors = [];
+                let firstInvalidEl = null;
+
+                function markError(el, msg) {
+                    errors.push(msg);
+                    if (el) {
+                        el.classList.add('field-error');
+                        if (!firstInvalidEl) firstInvalidEl = el;
+                    }
+                }
+
+                if (!dateVal) markError(bookingDate, 'કૃપા કરીને તારીખ પસંદ કરો.');
+                if (!timeVal) markError(customTime, 'કૃપા કરીને અનુકૂળ સમય (Custom Time) લખો અથવા પસંદ કરો.');
+                if (servicesVal.length === 0) {
+                    errors.push('ઓછામાં ઓછી એક સર્વિસ પસંદ કરો.');
+                    servicesWarning.classList.remove('hidden');
+                }
+                if (!nameVal) markError(custName, 'પૂરું નામ લખો.');
+                if (!/^\d{10}$/.test(phoneVal)) markError(custPhone, 'સાચો 10 અંકનો મોબાઈલ નંબર લખો.');
+                if (!carVal) markError(carDetails, 'ગાડીનું મોડેલ અને નંબર લખો.');
+                if (!addrVal) markError(custAddress, 'સરનામું / સેક્ટર લખો.');
+
+                if (errors.length > 0) {
+                    formErrorBox.innerHTML = errors.map(err => `<p>• ${escapeHtml(err)}</p>`).join('');
+                    formErrorBox.classList.remove('hidden');
+                    if (firstInvalidEl) {
+                        firstInvalidEl.focus();
+                        firstInvalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    } else {
+                        formErrorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    return;
+                }
+
+                saveProfile();
+
+                const booking = {
+                    id: 'AC-' + String(Date.now()).slice(-6),
+                    createdAt: new Date().toISOString(),
+                    date: dateVal,
+                    time: timeVal,
+                    services: servicesVal,
+                    name: nameVal,
+                    phone: phoneVal,
+                    car: carVal,
+                    address: addrVal,
+                    gps: gpsData,
+                    manualMapUrl: manualMapVal
+                };
+
+                const existing = getBookings();
+                existing.unshift(booking);
+                saveBookings(existing);
+                if (window.acThank) window.acThank();
+
+                lastWaMessage = buildWhatsAppMessage(booking);
+                const waUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lastWaMessage)}`;
+
+                confirmTitle.textContent = `બુકિંગ સેવ થયું! (${booking.id})`;
+                confirmMeta.textContent = `${formatDisplayDate(booking.date)} • ${booking.time} • ${booking.services.join(', ')}`;
+                confirmWaLink.href = waUrl;
+                confirmBanner.classList.remove('hidden');
+                confirmBanner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                window.open(waUrl, '_blank', 'noopener,noreferrer');
+            });
+
+            closeConfirmBtn.addEventListener('click', () => {
+                confirmBanner.classList.add('hidden');
+            });
+
+            confirmCopyBtn.addEventListener('click', async () => {
+                if (!lastWaMessage) return;
+                try {
+                    await navigator.clipboard.writeText(lastWaMessage);
+                    const old = confirmCopyBtn.textContent;
+                    confirmCopyBtn.textContent = 'કોપી થઈ ગયું!';
+                    setTimeout(() => { confirmCopyBtn.textContent = old; }, 2000);
+                } catch {
+                    alert('મેસેજ કોપી થઈ શક્યો નહીં.');
+                }
+            });
+
+            function updateBookingsUI() {
+                const list = getBookings();
+                bookingsBadge.textContent = list.length;
+
+                if (list.length === 0) {
+                    bookingsEmpty.classList.remove('hidden');
+                    clearAllBookingsBtn.classList.add('hidden');
+                    bookingsList.innerHTML = '';
+                    return;
+                }
+
+                bookingsEmpty.classList.add('hidden');
+                clearAllBookingsBtn.classList.remove('hidden');
+
+                const nowIso = toLocalDateStr(new Date());
+
+                bookingsList.innerHTML = list.map((b) => {
+                    const msg = buildWhatsAppMessage(b);
+                    const waHref = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`;
+                    const mapUrl = (b.gps && b.gps.mapsUrl) || b.manualMapUrl || '';
+                    const isPast = b.date < nowIso;
+                    const statusBadge = isPast
+                        ? '<span class="px-2 py-0.5 rounded bg-neutral-800 text-neutral-400 text-[10px] font-bold">જૂનું</span>'
+                        : '<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700 text-emerald-300 text-[10px] font-bold">આગામી</span>';
+
+                    return `
+                        <article class="bg-brand-card border border-brand-border rounded-2xl p-4 space-y-3">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="inline-block px-2 py-0.5 rounded bg-brand-red/20 border border-brand-red/40 text-red-300 text-[11px] font-bold">${escapeHtml(b.id)}</span>
+                                        ${statusBadge}
+                                    </div>
+                                    <h4 class="text-sm sm:text-base font-bold text-white mt-1">${escapeHtml(b.name)} • <span class="text-neutral-300">${escapeHtml(b.car)}</span></h4>
+                                </div>
+                                <span class="text-xs font-bold text-emerald-300">${escapeHtml(formatDisplayDate(b.date))} • ${escapeHtml(b.time)}</span>
+                            </div>
+                            <div class="text-xs text-neutral-300 space-y-1">
+                                <p><strong class="text-neutral-400">સર્વિસ:</strong> ${escapeHtml(b.services.join(', '))}</p>
+                                <p><strong class="text-neutral-400">મોબાઈલ:</strong> +91 ${escapeHtml(b.phone)}</p>
+                                <p><strong class="text-neutral-400">સરનામું:</strong> ${escapeHtml(b.address)}</p>
+                                ${mapUrl ? `<p><a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" class="text-red-400 underline font-semibold">GPS લોકેશન જુઓ</a></p>` : ''}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-800">
+                                <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                                    <i class="fa-brands fa-whatsapp"></i> WhatsApp મોકલો
+                                </a>
+                                <button type="button" data-copy-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-lg bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-xs font-semibold text-neutral-200">
+                                    <i class="fa-regular fa-copy mr-1"></i> કોપી
+                                </button>
+                                <button type="button" data-rebook-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-lg bg-neutral-900 border border-neutral-700 hover:border-red-400 text-xs font-semibold text-red-300">
+                                    <i class="fa-solid fa-rotate-right mr-1"></i> ફરી બુક કરો
+                                </button>
+                                <button type="button" data-delete-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-lg bg-neutral-900 border border-neutral-700 hover:border-red-500 text-xs font-semibold text-neutral-400 hover:text-red-300 ml-auto">
+                                    <i class="fa-solid fa-trash-can mr-1"></i> ડિલીટ
+                                </button>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+            }
+
+            bookingsList.addEventListener('click', async (e) => {
+                const delBtn = e.target.closest('button[data-delete-id]');
+                if (delBtn) {
+                    const id = delBtn.getAttribute('data-delete-id');
+                    saveBookings(getBookings().filter(b => b.id !== id));
+                    return;
+                }
+
+                const copyBtn = e.target.closest('button[data-copy-id]');
+                if (copyBtn) {
+                    const id = copyBtn.getAttribute('data-copy-id');
+                    const found = getBookings().find(b => b.id === id);
+                    if (!found) return;
+                    try {
+                        await navigator.clipboard.writeText(buildWhatsAppMessage(found));
+                        const oldHtml = copyBtn.innerHTML;
+                        copyBtn.innerHTML = '<i class="fa-solid fa-check text-emerald-400 mr-1"></i> કોપી થયું';
+                        setTimeout(() => { copyBtn.innerHTML = oldHtml; }, 1800);
+                    } catch { /* ignore */ }
+                    return;
+                }
+
+                const rebookBtn = e.target.closest('button[data-rebook-id]');
+                if (rebookBtn) {
+                    const id = rebookBtn.getAttribute('data-rebook-id');
+                    const found = getBookings().find(b => b.id === id);
+                    if (!found) return;
+                    custName.value = found.name || '';
+                    custPhone.value = found.phone || '';
+                    carDetails.value = found.car || '';
+                    custAddress.value = found.address || '';
+                    customTime.value = found.time || '';
+                    serviceCheckboxes.forEach(cb => {
+                        cb.checked = Array.isArray(found.services) && found.services.includes(cb.value);
+                    });
+                    syncTimeHighlights();
+                    updateServicesUI();
+                    switchTab('book');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            });
+
+            clearAllBookingsBtn.addEventListener('click', () => {
+                if (confirm('શું તમે બધા સેવ કરેલા બુકિંગ ડિલીટ કરવા માંગો છો?')) {
+                    saveBookings([]);
+                }
+            });
+
+            loadProfile();
+            renderWeekGrid();
+            updateServicesUI();
+            updateSummary();
+            updateBookingsUI();
+        })();
+    </script>
+
+<!-- AUTOCARE chat assistant -->
+<style>
+#acBtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:1000;background:#DC2626;color:#fff;border-radius:999px;padding:12px 18px;font-weight:700;box-shadow:0 6px 20px #0008}
+#acBox{position:fixed;right:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:1000;width:min(360px,calc(100vw - 20px));height:min(460px,70vh);background:#141414;border:1px solid #DC2626;border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+#acBox[hidden]{display:none}
+#acHead{background:#fff;color:#111;padding:10px 14px;font-weight:800;display:flex;justify-content:space-between}
+#acLog{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+#acLog div{padding:8px 11px;border-radius:12px;max-width:85%;background:#262626;white-space:pre-line}
+#acLog div.me{align-self:flex-end;background:#991B1B}
+#acChips{display:flex;gap:6px;overflow-x:auto;padding:0 10px 8px}
+#acChips button{flex:none;border:1px solid #525252;border-radius:999px;padding:5px 10px;font-size:12px}
+#acRow{display:flex;gap:6px;padding:8px;border-top:1px solid #2A2A2A}
+#acIn{flex:1;min-width:0;background:#0A0A0A;border:1px solid #525252;border-radius:10px;padding:8px;font-size:16px;color:#fff}
+#acSend{background:#DC2626;border-radius:10px;padding:0 14px;font-weight:700}
+</style>
+<button id="acBtn" type="button" aria-expanded="false">💬 મદદ</button>
+<div id="acBox" hidden role="dialog" aria-label="AUTOCARE સહાયક">
+  <div id="acHead"><span>AUTOCARE સહાયક</span><button id="acClose" type="button" aria-label="બંધ કરો">✕</button></div>
+  <div id="acLog" aria-live="polite"></div>
+  <div id="acChips"></div>
+  <div id="acRow"><input id="acIn" maxlength="200" placeholder="તમારો પ્રશ્ન લખો" aria-label="પ્રશ્ન"><button id="acSend" type="button">મોકલો</button></div>
+</div>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var box=$('acBox'),log=$('acLog'),inp=$('acIn');
+  function say(t,me){var d=document.createElement('div');d.textContent=t;if(me)d.className='me';log.appendChild(d);log.scrollTop=log.scrollHeight}
+  function go(el){if(!el)return;box.hidden=true;$('acBtn').setAttribute('aria-expanded','false');$('tabBookBtn').click();el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}
+  function pick(name){var c=document.querySelector('.svc-check[value="'+name+'"]');if(c&&!c.checked)c.click()}
+  var rules=[
+    [/price|rate|cost|charge|kimat|ketla|bhav|ભાવ|કિંમત|ચાર્જ|રૂપિયા|કેટલા/i,function(){return 'કામ પૂરું થયા પછી ગાડીની સ્થિતિ મુજબ યોગ્ય કિંમત. વધુ માટે +91 94849 71571 પર કૉલ અથવા WhatsApp કરો.'}],
+    [/cancel|reschedule|change|રદ|કેન્સલ|બદલ/i,function(){return 'બુકિંગ રદ કરવા કે બદલવા +91 94849 71571 પર WhatsApp કરો.'}],
+    [/pay|upi|cash|ચુકવણી|પેમેન્ટ/i,function(){return 'ચુકવણી વોશ પછી Cash અથવા UPI થી.'}],
+    [/area|where|location|gps|vavol|pethapur|kolavda|randheja|sector|વિસ્તાર|ક્યાં|લોકેશન|સરનામ/i,function(){return 'અમે ગાંધીનગર અને આસપાસ તમારા સ્થળે આવીએ છીએ. સરનામું લખો, GPS મેળવો અથવા નકશા પર પિન મૂકો.'}],
+    [/foam|ફોમ/i,function(){pick('Foam Wash');return 'Foam Wash પસંદ કર્યું છે.'}],
+    [/vacuum|વેક્યુમ/i,function(){pick('Vacuuming');return 'Vacuuming પસંદ કર્યું છે.'}],
+    [/interior|dashboard|ઈન્ટિરિયર|અંદર/i,function(){pick('Interior Cleaning');return 'Interior Cleaning પસંદ કર્યું છે.'}],
+    [/\bwet\b|વેટ/i,function(){pick('Wet Cleaning');return 'Wet Cleaning પસંદ કર્યું છે.'}],
+    [/service|સર્વિસ/i,function(){return 'સર્વિસ: Foam Wash, Vacuuming, Interior Cleaning, Wet Cleaning. જે જોઈએ તેનું નામ લખો.'}],
+    [/book|slot|time|date|બુક|સમય|તારીખ/i,function(){setTimeout(function(){go($('bookingDate'))},1200);return 'ચાલો બુક કરીએ. તારીખ, સમય અને તમારી વિગતો ભરો, પછી WhatsApp પર મોકલો.'}],
+    [/\b(hi|hello|hey)\b|નમસ્તે|કેમ છો/i,function(){return 'નમસ્તે! બુકિંગ, સર્વિસ, ચુકવણી કે વિસ્તાર વિશે પૂછો.'}]
+  ];
+  function ask(q){
+    q=q.trim();if(!q)return;say(q,true);
+    var out=rules.filter(function(r){return r[0].test(q)}).map(function(r){return r[1]()});
+    say(out.length?out.join('\n'):'આનો જવાબ મારી પાસે નથી. +91 94849 71571 પર કૉલ અથવા WhatsApp કરો.');
+  }
+  ['સ્લોટ બુક કરો','સર્વિસ','ભાવ','વિસ્તાર','ચુકવણી'].forEach(function(t){
+    var b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=function(){ask(t)};$('acChips').appendChild(b)});
+  $('acSend').onclick=function(){ask(inp.value);inp.value=''};
+  inp.onkeydown=function(e){if(e.key==='Enter'&&!e.isComposing)$('acSend').click()};
+  function toggle(open){box.hidden=!open;$('acBtn').setAttribute('aria-expanded',String(open));if(open&&!log.children.length)say('નમસ્તે! હું તમને કાર વોશ બુક કરવામાં મદદ કરીશ.')}
+  $('acBtn').onclick=function(){toggle(box.hidden)};
+  $('acClose').onclick=function(){toggle(false)};
+})();
+</script>
+<script>
+// WhatsApp પરથી પાછા ફર્યા પછી જ આભાર વોઈસ મેસેજ
+(function(){
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.getVoices();
+  var pending=false,left=false;
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){if(pending)left=true}
+    else if(pending&&left){pending=false;speak()}
+  });
+  window.acThank=function(){pending=true;left=false};
+  function speak(){
+    var gu=speechSynthesis.getVoices().filter(function(v){return /^gu/i.test(v.lang)})[0];
+    var hi=speechSynthesis.getVoices().filter(function(v){return /^hi/i.test(v.lang)})[0];
+    var useHi=!gu&&hi;
+    var u=new SpeechSynthesisUtterance(useHi
+      ?'धन्यवाद! आपकी बुकिंग की जानकारी तैयार है। कृपया WhatsApp में Send दबाएं।'
+      :'આભાર! તમારી બુકિંગની વિગતો તૈયાર છે. કૃપા કરીને WhatsApp માં Send દબાવો.');
+    u.lang=useHi?'hi-IN':'gu-IN';
+    if(gu||hi)u.voice=gu||hi;
+    if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+    speechSynthesis.resume();
+    speechSynthesis.speak(u);
+  }
+})();
+</script>
+</body>
+</html>
